@@ -19,24 +19,23 @@ Production Scaling Architecture (Enterprise Chat Integration)
 
 In a production enterprise chat environment (e.g., MS Teams, Slack, or an internal Angular/React portal), this REST pattern integrates behind corporate SSO:
 
-```text
-[Enterprise Chat UI + Corporate SSO / JWT]
-│
-▼ (1. Verified Identity: employeeId & role extracted from JWT)
-[Spring Security / API Gateway]
-│
-▼ (2. Deterministic Policy & Intent Gatekeeper)
-┌────┴────────────────────────────────────────────────┐
-│ Payroll / High-Risk / Unauthorized Request?         │ Authorized Operational Read?
-▼                                                     ▼
-[Hard Java Block / Human Escalation]              [Scoped HRMS Repository Projection]
-(LLM is never invoked; zero leak risk)            (Fetches ONLY columns allowed for role)
-│
-▼ (3. Grounded Summarization)
-[Local Ollama / Private Enterprise LLM]
-│
-▼ (4. Audit Log + Art. 50 Metadata)
-[JSON Response to Chat UI]
+```mermaid
+flowchart TD
+    UI["Enterprise Chat UI + Corporate SSO / JWT"] --> GW["Spring Security / API Gateway<br/>(Verified employeeId & role)"]
+    GW --> GATE{"Deterministic Policy & Intent Gatekeeper"}
+    GATE -->|"Payroll / High-Risk / Unauthorized"| BLOCK["Hard Java Block / Human Escalation<br/>(LLM never invoked; zero leak risk)"]
+    GATE -->|"Authorized Operational Read"| REPO["Scoped HRMS Repository Projection<br/>(Fetches ONLY allowed columns)"]
+    REPO --> LLM["Local Ollama / Private Enterprise LLM<br/>(Grounded Summarization)"]
+    LLM --> OUT["JSON Response + EU AI Act Art. 50 Audit"]
+    BLOCK --> OUT
+
+    style UI fill:#e8f0fe,stroke:#1a73e8,color:#0d47a1
+    style GW fill:#e8f0fe,stroke:#1a73e8,color:#0d47a1
+    style GATE fill:#fef7e0,stroke:#f9ab00,color:#7c4d00
+    style BLOCK fill:#fce8e6,stroke:#d93025,color:#8c1d18
+    style REPO fill:#e6f4ea,stroke:#1e8e3e,color:#0d5323
+    style LLM fill:#e6f4ea,stroke:#1e8e3e,color:#0d5323
+    style OUT fill:#f3e8fd,stroke:#9334e6,color:#4a148c
 ```
 Quick Start (Run Locally)
 
