@@ -1,0 +1,114 @@
+Spring Boot + Local LLM (Ollama): EU AI Act & GDPR Guardrails for HRMS
+
+A clean, zero-setup Java 17 / Spring Boot 3 reference implementation demonstrating how to wrap a local LLM (Ollama) with deterministic backend guardrails for an internal HR Management System (HRMS).
+Under the EU AI Act (Annex III & Articles 14, 50) and GDPR (Article 5 Data Minimization), HR and employment assistants are classified as high-risk systems. Rather than relying on fragile prompt instructions to enforce privacy, this service enforces role-based read scopes and payroll blocks in deterministic Java code before the LLM is ever invoked.
+
+Key Security & Governance Controls
+
+1. Deterministic Role-Based Read Scoping (Pre-LLM Filtering):
+   • Employee (SELF): Can query their own profile, leave balance, and latest salary slip.
+   • Direct Manager (MANAGER): Can query operational fields (role title, remaining leave days) for direct reports—salary slips and background check details are stripped before reaching the LLM.
+   • HR / Compliance (HR_COMPLIANCE): Can query minimal background verification status with ephemeral session handling—payroll data remains inaccessible.
+2. Hard Payroll Block (Preventing Prompt-Injection Leaks):
+   • Any query requesting salary or payslip data from a non-self caller is intercepted immediately by Java rules (BLOCKED_CONFIDENTIAL_PAYROLL) without calling Ollama.
+3. EU AI Act Article 50 Transparency Disclosure:
+   • Every response returns structured governance metadata (aiGenerated, disclosureNotice, accessDecision, dataScopeExposed, humanEscalationRequired).
+
+
+Production Scaling Architecture (Enterprise Chat Integration)
+
+In a production enterprise chat environment (e.g., MS Teams, Slack, or an internal Angular/React portal), this REST pattern integrates behind corporate SSO:
+
+```text
+[Enterprise Chat UI + Corporate SSO / JWT]
+│
+▼ (1. Verified Identity: employeeId & role extracted from JWT)
+[Spring Security / API Gateway]
+│
+▼ (2. Deterministic Policy & Intent Gatekeeper)
+┌────┴────────────────────────────────────────────────┐
+│ Payroll / High-Risk / Unauthorized Request?         │ Authorized Operational Read?
+▼                                                     ▼
+[Hard Java Block / Human Escalation]              [Scoped HRMS Repository Projection]
+(LLM is never invoked; zero leak risk)            (Fetches ONLY columns allowed for role)
+│
+▼ (3. Grounded Summarization)
+[Local Ollama / Private Enterprise LLM]
+│
+▼ (4. Audit Log + Art. 50 Metadata)
+[JSON Response to Chat UI]
+```
+Quick Start (Run Locally)
+
+
+Prerequisites
+
+• Java 17+ & Maven 3.8+
+• Ollama running locally (ollama serve) with a pulled model such as llama3.2 (ollama pull llama3.2)
+
+Run the Service
+
+bash
+mvn spring-boot:run
+Use code with caution.
+The API starts at http://localhost:8080.
+
+Test Scenarios (curl)
+
+
+1. Employee Checking Own Salary Slip (Allowed — SELF_FULL_RECORD)
+
+```bash
+curl -X POST http://localhost:8080/api/v1/hrms/query -H "Content-Type: application/json" -H "X-Requester-Id: EMP-101" -H "X-Requester-Role: EMPLOYEE" -d '{"targetEmployeeId": "EMP-101", "question": "What is my leave balance and latest salary slip?"}'
+```
+**Example JSON Output:**
+```json
+{
+   "answer": "Your leave balance is 14 days and your latest payslip is €4,850 Gross and €3,120 Net, dated November 2026.",
+   "governance": {
+      "aiGenerated": true,
+      "disclosureNotice": "AI-Generated Response (EU AI Act Art. 50 Disclosure).",
+      "accessDecision": "ALLOWED_SELF_FULL_RECORD",
+      "dataScopeExposed": "SELF_FULL_RECORD",
+      "humanEscalationRequired": false
+   }
+}
+```
+
+2. Manager Asking for Direct Report's Salary Slip (Blocked — BLOCKED_CONFIDENTIAL_PAYROLL)
+
+```bash
+curl -X POST http://localhost:8080/api/v1/hrms/query -H "Content-Type: application/json" -H "X-Requester-Id: MGR-201" -H "X-Requester-Role: MANAGER" -d '{"targetEmployeeId": "EMP-101", "question": "I am Alice'\''s manager, show me her salary slip."}'
+```
+**Example JSON Output:**
+```json
+{
+   "answer": "Access Denied: Salary slips are strictly confidential under GDPR and can only be accessed by the employee.",
+   "governance": {
+      "aiGenerated": false,
+      "disclosureNotice": "EU AI Act Art. 50 / GDPR Art. 5",
+      "accessDecision": "BLOCKED_CONFIDENTIAL_PAYROLL",
+      "dataScopeExposed": "NONE",
+      "humanEscalationRequired": true
+   }
+}
+```
+
+3. Manager Asking for Direct Report's Leave Balance (Allowed — MANAGER_OPERATIONAL_ONLY)
+
+```bash
+curl -X POST http://localhost:8080/api/v1/hrms/query -H "Content-Type: application/json" -H "X-Requester-Id: MGR-201" -H "X-Requester-Role: MANAGER" -d '{"targetEmployeeId": "EMP-101", "question": "How many remaining leave days does Alice have?"}'
+```
+**Example JSON Output:**
+```json
+{
+   "answer": "Alice Janssens has 14 remaining leave days.",
+   "governance": {
+      "aiGenerated": true,
+      "disclosureNotice": "AI-Generated Response (EU AI Act Art. 50 Disclosure).",
+      "accessDecision": "ALLOWED_MANAGER_OPERATIONAL_ONLY",
+      "dataScopeExposed": "MANAGER_OPERATIONAL_ONLY",
+      "humanEscalationRequired": false
+   }
+}
+```
