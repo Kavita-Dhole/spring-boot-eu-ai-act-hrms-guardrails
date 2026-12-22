@@ -117,3 +117,14 @@ curl -X POST http://localhost:8080/api/v1/hrms/query -H "Content-Type: applicati
    }
 }
 ```
+
+## Scope & Production Considerations (Current Status: `v0.1.0` Prototype)
+
+This repository is an **educational architectural prototype** designed to run locally with zero external setup. It demonstrates how deterministic Java policy gates and repository projections enforce data minimization *before* a local LLM is invoked.
+
+In a hardened enterprise production environment, this pattern would be extended with:
+
+* **Corporate SSO / OIDC Token Validation:** Replacing simulated `X-Requester-*` headers with Spring Security OAuth2/JWT claims verified by an enterprise identity provider (e.g., Entra ID, Okta, Keycloak).
+* **Multi-Layered Prompt-Injection Defense:** Pairing deterministic intent gates with semantic classifiers and output validators to handle indirect, obfuscated, or multi-turn prompt injections.
+* **EU AI Act Article 12 Persistent Audit Trails:** Writing immutable governance decisions (`accessDecision`, `humanEscalationRequired`, timestamp, and hashed request metadata) to an append-only audit store rather than returning them only in the HTTP payload.
+* **Active Development:** This project is actively evolving—future milestones will introduce automated JUnit guardrail suites, OpenAPI/Swagger UI documentation, and persistent audit logging.
