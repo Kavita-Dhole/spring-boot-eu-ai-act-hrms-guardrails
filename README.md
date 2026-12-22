@@ -1,3 +1,9 @@
+# Spring Boot + Local LLM (Ollama): EU AI Act & GDPR Guardrails for HRMS
+
+[![Java CI with Maven](https://github.com/Kavita-Dhole/spring-boot-eu-ai-act-hrms-guardrails/actions/workflows/maven.yml/badge.svg)](https://github.com/Kavita-Dhole/spring-boot-eu-ai-act-hrms-guardrails/actions/workflows/maven.yml)
+
+A clean, zero-setup Java 17 / Spring Boot 3 reference implementation demonstrating how to wrap a local LLM (Ollama) with deterministic backend guardrails for an internal HR Management System (HRMS)...
+
 Spring Boot + Local LLM (Ollama): EU AI Act & GDPR Guardrails for HRMS
 
 A clean, zero-setup Java 17 / Spring Boot 3 reference implementation demonstrating how to wrap a local LLM (Ollama) with deterministic backend guardrails for an internal HR Management System (HRMS).
