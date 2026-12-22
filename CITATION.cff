@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+title: "spring-boot-eu-ai-act-hrms-guardrails"
+message: "If you use this reference architecture for EU AI Act or GDPR compliance in HRMS systems, please cite it as below."
+type: software
+authors:
+  - alias: "Kavita-Dhole"
+repository-code: "https://github.com"
+license: MIT
+version: 1.0.0
+date-released: 2026-12-22
+abstract: >-
+  Java 17 and Spring Boot 3 reference implementation wrapping a local LLM (Ollama)
+  with deterministic EU AI Act (Annex III, Articles 14 and 50) and GDPR (Article 5)
+  guardrails, role-based read scoping, and prompt-injection payroll blocks for HR Management Systems.
+keywords:
+  - eu-ai-act
+  - gdpr-compliance
+  - spring-boot
+  - java-17
+  - ollama
+  - local-llm
+  - hrms
+  - ai-governance
+  - guardrails
+  - prompt-injection
+  - rbac
+  - data-minimization
